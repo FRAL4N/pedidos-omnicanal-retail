@@ -1,0 +1,5 @@
+pika==1.3.2
+psycopg[binary]>=3.2
+# pruebas.py también importa common.xmlerp (lxml) para la prueba P-03
+lxml>=5.0
+jsonschema>=4.21

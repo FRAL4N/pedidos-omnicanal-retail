@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pedidos.local/schemas/factura.emitida.v1.json",
+  "title": "factura.emitida",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id_pedido",
+    "version",
+    "numero",
+    "total",
+    "moneda",
+    "emitida_en",
+    "cliente"
+  ],
+  "properties": {
+    "id_pedido": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "version": {
+      "const": "1.0"
+    },
+    "numero": {
+      "type": "string"
+    },
+    "total": {
+      "type": "number",
+      "minimum": 0
+    },
+    "moneda": {
+      "enum": [
+        "PEN"
+      ]
+    },
+    "emitida_en": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cliente": {
+      "type": "object",
+      "required": [
+        "id_cliente",
+        "nombre"
+      ],
+      "properties": {
+        "id_cliente": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

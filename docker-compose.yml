@@ -1,0 +1,87 @@
+# Prototipo: Integración de pedidos omnicanal con RabbitMQ + PostgreSQL + PgBouncer
+# Uso:  docker compose up --build        (Web: http://localhost:8080 · RabbitMQ: http://localhost:15672 app/app)
+name: pedidos-omnicanal
+
+x-app: &app
+  build: ./src
+  image: pedidos-app:latest
+  restart: unless-stopped
+  depends_on:
+    rabbitmq: { condition: service_healthy }
+    pgbouncer: { condition: service_started }
+
+x-env: &env
+  AMQP_URL: amqp://app:app@rabbitmq:5672/%2F
+  DB_HOST: pgbouncer          # los módulos NUNCA usan postgres:5432
+  DB_PORT: "6432"
+  DB_NAME: pedidosdb
+  DB_POOL_MAX: "5"
+  PYTHONUNBUFFERED: "1"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment: { RABBITMQ_DEFAULT_USER: app, RABBITMQ_DEFAULT_PASS: app }
+    ports: ["5672:5672", "15672:15672"]
+    volumes: [rabbit_data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  postgres:
+    image: postgres:16
+    command: ["postgres", "-c", "max_connections=200"]
+    environment: { POSTGRES_DB: pedidosdb, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres }
+    ports: ["5432:5432"]            # solo para las pruebas desde el host; los módulos usan PgBouncer
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./src/scripts/sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pedidosdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  pgbouncer:
+    image: edoburu/pgbouncer
+    volumes: ["./src/scripts/pgbouncer:/etc/pgbouncer:ro"]
+    ports: ["6432:6432"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  m1-api:
+    <<: *app
+    command: ["uvicorn", "server.m1_api.app:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment: { <<: *env, DB_USER: m1, DB_PASSWORD: m1pass, JWT_SECRET: cambia-este-secreto-en-produccion }
+    ports: ["8080:8080"]
+
+  m2-inventario:
+    <<: *app
+    command: ["python", "-m", "client.m2_inventario.main"]
+    environment: { <<: *env, DB_USER: m2, DB_PASSWORD: m2pass }
+
+  m3-facturacion:
+    <<: *app
+    command: ["python", "-m", "client.m3_facturacion.main"]
+    environment: { <<: *env, DB_USER: m3, DB_PASSWORD: m3pass }
+
+  m4-envios:
+    <<: *app
+    command: ["python", "-m", "client.m4_envios.main"]
+    environment: { <<: *env, DB_USER: m4, DB_PASSWORD: m4pass }
+
+  m5-erp-esb:
+    <<: *app
+    command: ["python", "-m", "client.m5_erp_esb.main"]
+    environment: { <<: *env, DB_USER: m5, DB_PASSWORD: m5pass, ERP_URL: "http://erp-mock:9000" }
+
+  erp-mock:
+    <<: *app
+    command: ["python", "-m", "server.erp_mock.app"]
+    ports: ["9000:9000"]
+    depends_on: {}
+
+volumes:
+  rabbit_data:
+  pg_data:

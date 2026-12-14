@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pedidos.local/schemas/pedido.creado.v1.json",
+  "title": "pedido.creado",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id_pedido",
+    "version",
+    "canal",
+    "cliente",
+    "items",
+    "total",
+    "moneda",
+    "creado_en"
+  ],
+  "properties": {
+    "id_pedido": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "version": {
+      "const": "1.0"
+    },
+    "canal": {
+      "enum": [
+        "POS",
+        "WEB",
+        "APP"
+      ]
+    },
+    "cliente": {
+      "type": "object",
+      "required": [
+        "id_cliente",
+        "nombre"
+      ],
+      "properties": {
+        "id_cliente": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "sku",
+          "cantidad",
+          "precio_unitario"
+        ],
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "cantidad": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "precio_unitario": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "total": {
+      "type": "number",
+      "minimum": 0
+    },
+    "moneda": {
+      "enum": [
+        "PEN"
+      ]
+    },
+    "creado_en": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

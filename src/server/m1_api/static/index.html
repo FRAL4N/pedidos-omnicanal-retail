@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos omnicanal · M1</title>
+<style>
+  :root { --ink:#1f2a37; --muted:#667085; --line:#d8dee8; --bg:#f4f6fa; --card:#fff; --brand:#1f3a5f; --ok:#12805c; --warn:#b54708; --bad:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--brand); color:#fff; padding:14px 20px; }
+  header h1 { margin:0; font-size:18px; } header p { margin:2px 0 0; font-size:13px; opacity:.8; }
+  main { max-width:920px; margin:20px auto; padding:0 16px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tab { border:1px solid var(--line); background:#fff; padding:7px 14px; border-radius:8px; cursor:pointer; font:inherit; }
+  .tab[aria-selected=true] { background:var(--brand); color:#fff; border-color:var(--brand); }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 2px; }
+  input, select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font:inherit; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+  button.go { margin-top:12px; background:var(--brand); color:#fff; border:0; border-radius:8px; padding:9px 18px; font:inherit; cursor:pointer; }
+  button.alt { background:#fff; color:var(--brand); border:1px solid var(--brand); }
+  pre { background:#0f172a; color:#d6e2ff; padding:12px; border-radius:8px; overflow:auto; max-height:260px; font-size:12.5px; margin:10px 0 0; }
+  .estado { display:inline-block; padding:2px 10px; border-radius:999px; font-weight:600; font-size:13px; background:#eef2f7; }
+  .RECIBIDO{color:var(--warn)} .RESERVADO,.FACTURADO{color:var(--brand)} .ENVIADO{color:var(--ok)} .SIN_STOCK{color:var(--bad)}
+  small { color:var(--muted); }
+</style>
+</head>
+<body>
+<header><h1>Pedidos omnicanal · M1 API de Pedidos</h1>
+<p>Una sola página con tres canales de venta: todos envían a POST /pedidos y consultan GET /pedidos/{id}</p></header>
+<main>
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-canal="pos" aria-selected="true">Caja / POS</button>
+      <button class="tab" role="tab" data-canal="web" aria-selected="false">Tienda Web</button>
+      <button class="tab" role="tab" data-canal="app" aria-selected="false">App móvil</button>
+    </div>
+    <div class="row">
+      <div><label>ID cliente</label><input id="idc" value="C-1024"></div>
+      <div><label>Nombre</label><input id="nom" value="Ana Torres"></div>
+      <div><label>Producto</label>
+        <select id="sku">
+          <option value="SKU-001|89.90">SKU-001 · Polo básico · S/ 89.90</option>
+          <option value="SKU-002|129.00">SKU-002 · Jean slim · S/ 129.00</option>
+          <option value="SKU-003|249.90">SKU-003 · Zapatillas · S/ 249.90</option>
+          <option value="SKU-014|35.00">SKU-014 · Gorra · S/ 35.00</option>
+          <option value="SKU-ESCASO|500.00">SKU-ESCASO · Ed. limitada (1 u.) · S/ 500.00</option>
+        </select></div>
+      <div><label>Cantidad</label><input id="cant" type="number" min="1" value="2"></div>
+    </div>
+    <label><input id="reuse" type="checkbox" style="width:auto"> Reutilizar el último id_pedido (prueba de pedido repetido)</label>
+    <button class="go" id="enviar">Enviar pedido</button>
+    <pre id="out">Listo. Elige un canal y envía un pedido.</pre>
+  </section>
+
+  <section class="card">
+    <strong>Estado del pedido (RF-08)</strong>
+    <div class="row">
+      <div style="grid-column:1/-1"><label>id_pedido</label><input id="qid" placeholder="se rellena con el último pedido enviado"></div>
+    </div>
+    <button class="go alt" id="consultar">Consultar ahora</button>
+    <button class="go alt" id="seguir">Seguir en vivo</button>
+    <p>Estado: <span id="est" class="estado">—</span> <small id="fac"></small></p>
+  </section>
+
+  <section class="card">
+    <strong>Métricas</strong> <small>(GET /metricas)</small>
+    <button class="go alt" id="met" style="margin-top:0;float:right">Actualizar</button>
+    <pre id="metout">—</pre>
+  </section>
+</main>
+<script>
+const SECRETS = { pos: 'pos-secret', web: 'web-secret', app: 'app-secret' };
+let canal = 'pos', tokens = {}, ultimo = null, timer = null;
+const $ = id => document.getElementById(id);
+const show = (el, o) => el.textContent = typeof o === 'string' ? o : JSON.stringify(o, null, 2);
+
+async function token(c) {
+  if (tokens[c]) return tokens[c];
+  const r = await fetch('/auth/token', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ client_id:c, client_secret:SECRETS[c] }) });
+  tokens[c] = (await r.json()).access_token; return tokens[c];
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  canal = t.dataset.canal;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+});
+$('enviar').onclick = async () => {
+  const [sku, precio] = $('sku').value.split('|');
+  const body = { canal: canal.toUpperCase(), cliente:{ id_cliente:$('idc').value, nombre:$('nom').value },
+    items:[{ sku, cantidad:+$('cant').value, precio_unitario:+precio }] };
+  if ($('reuse').checked && ultimo) body.id_pedido = ultimo;
+  const t0 = performance.now();
+  const r = await fetch('/pedidos', { method:'POST', headers:{'Content-Type':'application/json',
+    Authorization:'Bearer ' + await token(canal)}, body: JSON.stringify(body) });
+  const j = await r.json();
+  show($('out'), `HTTP ${r.status}  ·  ${(performance.now()-t0).toFixed(0)} ms (ida y vuelta)\n` + JSON.stringify(j, null, 2));
+  if (j.id_pedido) { ultimo = j.id_pedido; $('qid').value = ultimo; }
+};
+async function consultar() {
+  const id = $('qid').value.trim(); if (!id) return;
+  const r = await fetch('/pedidos/' + id, { headers:{ Authorization:'Bearer ' + await token(canal) } });
+  const j = await r.json();
+  $('est').textContent = j.estado || ('HTTP ' + r.status); $('est').className = 'estado ' + (j.estado || '');
+  $('fac').textContent = j.factura ? 'factura ' + j.factura : '';
+  return j.estado;
+}
+$('consultar').onclick = consultar;
+$('seguir').onclick = () => { clearInterval(timer); timer = setInterval(async () => {
+  const e = await consultar(); if (e === 'ENVIADO' || e === 'SIN_STOCK') clearInterval(timer); }, 700); };
+$('met').onclick = async () => show($('metout'), await (await fetch('/metricas')).json());
+</script>
+</body>
+</html>

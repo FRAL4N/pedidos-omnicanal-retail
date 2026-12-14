@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Contrato XML que exige el ERP legacy para pedidos (v1) -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:retail:erp:pedido:v1" xmlns="urn:retail:erp:pedido:v1"
+           elementFormDefault="qualified">
+  <xs:simpleType name="Uuid">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Canal">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="POS"/><xs:enumeration value="WEB"/><xs:enumeration value="APP"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:element name="Pedido">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Cabecera">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="IdPedido" type="Uuid"/>
+              <xs:element name="Canal" type="Canal"/>
+              <xs:element name="Estado" type="xs:string"/>
+              <xs:element name="FechaCreacion" type="xs:dateTime"/>
+              <xs:element name="Moneda" type="xs:string"/>
+              <xs:element name="Total" type="xs:decimal"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Cliente">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Id" type="xs:string"/>
+              <xs:element name="Nombre" type="xs:string"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Detalle">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Linea" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="Sku" type="xs:string"/>
+                    <xs:element name="Cantidad" type="xs:positiveInteger"/>
+                    <xs:element name="PrecioUnitario" type="xs:decimal"/>
+                  </xs:sequence>
+                  <xs:attribute name="numero" type="xs:positiveInteger" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

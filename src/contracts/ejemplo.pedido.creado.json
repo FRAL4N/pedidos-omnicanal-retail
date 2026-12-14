@@ -1,0 +1,13 @@
+{
+  "id_pedido": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "version": "1.0",
+  "canal": "WEB",
+  "cliente": { "id_cliente": "C-1024", "nombre": "Ana Torres" },
+  "items": [
+    { "sku": "SKU-001", "cantidad": 2, "precio_unitario": 89.90 },
+    { "sku": "SKU-014", "cantidad": 1, "precio_unitario": 35.00 }
+  ],
+  "total": 214.80,
+  "moneda": "PEN",
+  "creado_en": "2026-12-14T15:30:00-05:00"
+}

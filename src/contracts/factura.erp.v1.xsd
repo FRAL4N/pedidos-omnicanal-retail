@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Contrato XML que exige el ERP legacy para comprobantes (v1) -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:retail:erp:factura:v1" xmlns="urn:retail:erp:factura:v1"
+           elementFormDefault="qualified">
+  <xs:element name="Factura">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Numero" type="xs:string"/>
+        <xs:element name="IdPedido" type="xs:string"/>
+        <xs:element name="FechaEmision" type="xs:dateTime"/>
+        <xs:element name="Moneda" type="xs:string"/>
+        <xs:element name="Total" type="xs:decimal"/>
+        <xs:element name="Cliente">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Id" type="xs:string"/>
+              <xs:element name="Nombre" type="xs:string"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
